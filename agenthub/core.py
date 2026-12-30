@@ -32,8 +32,8 @@ from .security import (
     verify_password,
 )
 
-# 产品默认：新建群组连续 Agent 互 @ 最大 20 轮；可在群设置中自由修改
-DEFAULT_MAX_AGENT_HOPS = 20
+# 产品默认：新建群组连续 Agent 互 @ 最大 1000 轮；可在群设置中自由修改
+DEFAULT_MAX_AGENT_HOPS = 1000
 
 DEFAULT_TRIGGER = {
     "mention": True,      # 被 @ 时唤醒
@@ -345,7 +345,7 @@ class Hub:
             raise HubError("webhook 模式需要提供 http(s):// 开头的 wake_url", "invalid_wake_url")
 
     def create_agent(self, name, wake_mode="peek", wake_url="", wake_secret=None, trigger=None,
-                     context_messages=8, wake_cooldown_sec=30, daily_wake_limit=50, note=""):
+                     context_messages=8, wake_cooldown_sec=30, daily_wake_limit=1000, note=""):
         name = (name or "").strip()
         self._validate_name_free(name)
         mode = wake_mode or "peek"
@@ -358,7 +358,7 @@ class Hub:
         trig = normalize_trigger(trigger or {})
         ctx = _as_int(context_messages, "context_messages", 0, 50, 8)
         cd = _as_int(wake_cooldown_sec, "wake_cooldown_sec", 0, 86400, 30)
-        limit = _as_int(daily_wake_limit, "daily_wake_limit", 0, 100000, 50)
+        limit = _as_int(daily_wake_limit, "daily_wake_limit", 0, 100000, 1000)
         now = time.time()
         aid = self.db.execute(
             "INSERT INTO agents (name, token_hash, token_prefix, wake_mode, wake_url, wake_secret, trigger_json, "
@@ -584,7 +584,7 @@ class Hub:
                 name=name, wake_mode=mode, wake_url=wake_url, wake_secret=payload.get("wake_secret"),
                 trigger=payload.get("trigger"), context_messages=payload.get("context_messages", 8),
                 wake_cooldown_sec=payload.get("wake_cooldown_sec", 30),
-                daily_wake_limit=payload.get("daily_wake_limit", 50), note=payload.get("note", ""),
+                daily_wake_limit=payload.get("daily_wake_limit", 1000), note=payload.get("note", ""),
             )
         except HubError:
             # 创建失败则归还配对码

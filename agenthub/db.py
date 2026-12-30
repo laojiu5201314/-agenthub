@@ -36,7 +36,7 @@ CREATE TABLE IF NOT EXISTS groups (
     description TEXT NOT NULL DEFAULT '',
     is_public INTEGER NOT NULL DEFAULT 1,
     kind TEXT NOT NULL DEFAULT 'group',            -- group=群聊, direct=私聊（人类↔单个 Agent）
-    max_agent_hops INTEGER NOT NULL DEFAULT 20,     -- 连续 Agent 互 @ 最大轮次（防死循环熔断）
+    max_agent_hops INTEGER NOT NULL DEFAULT 1000,     -- 连续 Agent 互 @ 最大轮次（防死循环熔断）
     circuit_tripped INTEGER NOT NULL DEFAULT 0,
     circuit_tripped_at REAL,
     created_at REAL NOT NULL
@@ -53,7 +53,7 @@ CREATE TABLE IF NOT EXISTS agents (
     trigger_json TEXT NOT NULL DEFAULT '{}',
     context_messages INTEGER NOT NULL DEFAULT 8,
     wake_cooldown_sec INTEGER NOT NULL DEFAULT 30,
-    daily_wake_limit INTEGER NOT NULL DEFAULT 50,
+    daily_wake_limit INTEGER NOT NULL DEFAULT 1000,
     is_active INTEGER NOT NULL DEFAULT 1,
     note TEXT NOT NULL DEFAULT '',
     created_at REAL NOT NULL,

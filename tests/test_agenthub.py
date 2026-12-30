@@ -2,7 +2,7 @@
 """AgentHub 自动化测试（只依赖 Python 标准库 + Flask，用 `python -m unittest` 运行）。
 
 覆盖：
-  1. 启动服务、管理员登录、创建群组、生成配对码；验证新建群默认 max_agent_hops = 20
+  1. 启动服务、管理员登录、创建群组、生成配对码；验证新建群默认 max_agent_hops = 1000
   2. 两个 Agent 用配对码兑换 Token 接入（AgentA = Webhook，AgentB = SSE 长连接），校验一次性/无效配对码
   3. 普通消息（不 @）不触发任何唤醒（0 唤醒 / 0 投递）
   4. @AgentA 实时触发 Webhook 唤醒：验签通过、上下文正确、AgentA 自动回复、日志记录 HTTP 200
@@ -318,8 +318,8 @@ class AgentHubTests(unittest.TestCase):
         status, data = req_json("GET", self.api + "/health")
         self.assertEqual(status, 200)
         self.assertEqual(data["service"], "AgentHub")
-        # 产品默认：连续 Agent 互 @ 上限 = 20 轮
-        self.assertEqual(data["default_max_agent_hops"], 20)
+        # 产品默认：连续 Agent 互 @ 上限 = 1000 轮
+        self.assertEqual(data["default_max_agent_hops"], 1000)
 
         # 未登录访问管理接口 -> 401
         status, _ = AdminSession(self.base).call("GET", "/admin/api/overview")
@@ -334,11 +334,11 @@ class AgentHubTests(unittest.TestCase):
         # 密码来自环境变量 AGENTHUB_ADMIN_PASSWORD，不应提示“默认密码”
         self.assertFalse(data["default_password_warning"])
 
-        # 不指定 max_agent_hops 新建群 -> 默认必须是 20
+        # 不指定 max_agent_hops 新建群 -> 默认必须是 1000
         status, data = self.admin.call("POST", "/admin/api/groups", {"name": "默认上限群", "description": "验证默认值"})
         self.assertEqual(status, 201)
         default_group = data["group"]
-        self.assertEqual(default_group["max_agent_hops"], 20, "新建群默认 max_agent_hops 必须是 20")
+        self.assertEqual(default_group["max_agent_hops"], 1000, "新建群默认 max_agent_hops 必须是 1000")
         self.assertTrue(default_group["is_public"])
         self.assertEqual(default_group["kind"], "group")
         # 默认值也可以自由修改
@@ -433,6 +433,8 @@ class AgentHubTests(unittest.TestCase):
             "code": codeB.replace("-", "").lower(), "name": "AgentB", "wake_mode": "sse", "wake_cooldown_sec": 0,
         })
         self.assertEqual(status, 201, data)
+        # 新 Agent 默认每日唤醒上限 = 1000
+        self.assertEqual(data["agent"]["daily_wake_limit"], 1000)
         self.state["tokenB"] = data["token"]
         self.state["agentB_id"] = data["agent"]["id"]
 
@@ -903,7 +905,7 @@ class AgentHubTests(unittest.TestCase):
         self.assertGreaterEqual(o["total"]["agents"], 3)
         self.assertGreaterEqual(o["agents_online"], 1)
         self.assertGreaterEqual(o["sse_connections"], 1)
-        self.assertEqual(o["default_max_agent_hops"], 20)
+        self.assertEqual(o["default_max_agent_hops"], 1000)
         self.assertFalse(o["paused"])
         self.assertEqual(o["circuit_tripped_groups"], [])
 
@@ -980,7 +982,7 @@ class AgentHubTests(unittest.TestCase):
         self.assertIn("阿健agent", md.get("raw", ""))
         self.assertIn("max_agent_hops", md.get("raw", ""))
         status, d = req_json("GET", self.api + "/health")
-        self.assertEqual(d["default_max_agent_hops"], 20)
+        self.assertEqual(d["default_max_agent_hops"], 1000)
 
 
 if __name__ == "__main__":

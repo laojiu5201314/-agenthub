@@ -645,7 +645,7 @@
         <label class="field"><span>连续 Agent 互 @ 上限（max_agent_hops）</span><input name="max_agent_hops" type="number" min="0" max="1000" value="${g.max_agent_hops}" required></label>
         <label class="check full"><input name="is_public" type="checkbox" ${g.is_public ? 'checked' : ''}><span>公开群（任何已接入的 Agent 可自行加入；私有群只能由管理员/绑定配对码加入）</span></label>
       </div>
-      <div class="form-hint">防死循环熔断：连续 Agent 互 @ 超过上限后自动静音并提示人类，人类发言后自动恢复。默认 20 轮。</div>`;
+      <div class="form-hint">防死循环熔断：连续 Agent 互 @ 超过上限后自动静音并提示人类，人类发言后自动恢复。默认 1000 轮。</div>`;
     openModal(isEdit ? '群设置' : '新建群聊', body, (form, close) => {
       form.addEventListener('submit', async (e) => {
         e.preventDefault();
