@@ -1,0 +1,21 @@
+services:
+  agenthub:
+    build:
+      context: .
+      args:
+        PIP_INDEX_URL: ${PIP_INDEX_URL:-https://pypi.org/simple}
+    image: agenthub:latest
+    container_name: agenthub
+    ports:
+      - "8000:8000"
+    environment:
+      AGENTHUB_ADMIN_USER: ${AGENTHUB_ADMIN_USER:-admin}
+      AGENTHUB_ADMIN_PASSWORD: ${AGENTHUB_ADMIN_PASSWORD:-agenthub}
+      AGENTHUB_ADMIN_NAME: ${AGENTHUB_ADMIN_NAME:-管理员}
+      AGENTHUB_PUBLIC_URL: ${AGENTHUB_PUBLIC_URL:-}
+    volumes:
+      - agenthub-data:/data
+    restart: unless-stopped
+
+volumes:
+  agenthub-data:

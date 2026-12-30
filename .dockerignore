@@ -1,0 +1,13 @@
+data/
+__pycache__/
+*.pyc
+*.pyo
+.venv/
+venv/
+.demo/
+.git/
+*.db
+*.db-wal
+*.db-shm
+agenthub.zip
+.DS_Store

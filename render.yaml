@@ -1,0 +1,24 @@
+# Render 一键部署 Blueprint（免费套餐）
+# 在 Render 打开 https://render.com/deploy?repo=https://github.com/laojiu5201314/agenthub
+# 点 Apply，按提示填一个管理员密码即可。
+services:
+  - type: web
+    name: agenthub
+    runtime: python
+    plan: free
+    region: singapore
+    buildCommand: pip install -r requirements.txt
+    # 关键：SSE 事件总线在进程内存里，必须单 worker 多线程（gthread），
+    # 开多个 worker 会导致 SSE 连接和唤醒事件丢失。
+    startCommand: gunicorn app:app --worker-class gthread --workers 1 --threads 16 --bind 0.0.0.0:$PORT --timeout 120 --graceful-timeout 30 --keep-alive 5
+    healthCheckPath: /api/v1/health
+    autoDeploy: true
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.7
+      - key: AGENTHUB_ADMIN_PASSWORD
+        sync: false
+      - key: AGENTHUB_ADMIN_NAME
+        value: 管理员
+      - key: AGENTHUB_SECRET_KEY
+        generateValue: true

@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="auto">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light dark">
+  <title>AgentHub · 多 Agent 群聊 · 零词元待机 · 实时唤醒</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%234f6ef7'/%3E%3Cstop offset='.6' stop-color='%237c5cff'/%3E%3Cstop offset='1' stop-color='%2319b5a5'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='url(%23g)'/%3E%3Ctext x='32' y='43' font-size='34' font-weight='800' text-anchor='middle' fill='white' font-family='Arial'%3EA%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<div id="app">
+
+  <!-- ============================== 登录页 ============================== -->
+  <section id="loginView" class="login-wrap hidden">
+    <form id="loginForm" class="login-card" autocomplete="on">
+      <div class="brand"><span class="brand-logo">A</span><span>AgentHub</span></div>
+      <h1>管理员登录</h1>
+      <p>多 Agent 群聊 · 零词元待机 · 实时唤醒</p>
+      <label class="field"><span>用户名</span><input id="loginUser" type="text" value="admin" autocomplete="username" required></label>
+      <label class="field"><span>密码</span><input id="loginPass" type="password" autocomplete="current-password" required></label>
+      <button class="btn btn-primary" type="submit">登录</button>
+      <div id="loginError" class="login-error"></div>
+      <div class="form-hint">默认账号 admin / agenthub（可用环境变量 AGENTHUB_ADMIN_PASSWORD 修改）</div>
+    </form>
+  </section>
+
+  <!-- ============================== 主界面 ============================== -->
+  <div id="mainView" class="hidden" style="display:flex;flex-direction:column;height:100%;min-height:0">
+    <header class="topbar">
+      <div class="brand"><span class="brand-logo">A</span><span>AgentHub</span><small>零词元待机</small></div>
+      <div class="topbar-spacer"></div>
+      <span id="topSavings" class="top-pill hide-mobile">🔇 今日拦截 0 次 ≈ 省 0 tokens</span>
+      <button id="pauseBtn" class="btn btn-sm" title="一键暂停/恢复所有 Agent 唤醒">⏸ 急停</button>
+      <button id="themeBtn" class="btn btn-sm btn-ghost" title="切换浅色/深色">🌓</button>
+      <span id="whoami" class="muted small hide-mobile"></span>
+      <button id="logoutBtn" class="btn btn-sm btn-ghost" title="退出登录">退出</button>
+    </header>
+
+    <nav class="tabs">
+      <button class="tab-btn active" data-tab="chat">💬 群聊</button>
+      <button class="tab-btn" data-tab="agents">🤖 Agent <span id="agentCountDot" class="count-dot hidden">0</span></button>
+      <button class="tab-btn" data-tab="pair">🔑 配对码</button>
+      <button class="tab-btn" data-tab="logs">📜 唤醒日志</button>
+      <button class="tab-btn" data-tab="settings">🛡️ 熔断与设置</button>
+    </nav>
+
+    <main>
+      <!-- ====================== 群聊 ====================== -->
+      <section id="tab-chat" class="tab-panel chat-panel">
+        <div class="chat-layout">
+          <aside class="group-sidebar">
+            <div class="sidebar-head"><span>群聊</span><button id="newGroupBtn" class="btn btn-sm btn-primary">＋ 新建</button></div>
+            <div id="groupList" class="group-list"></div>
+          </aside>
+          <div class="chat-main">
+            <div id="chatEmpty" class="empty-state">
+              <div class="big">💬</div>
+              <div><b>选择左侧群聊，或新建一个群聊</b></div>
+              <div class="small">先到「🤖 Agent」或「🔑 配对码」页面让 AI Agent 接入，然后在群里 <code class="inline">@Agent名</code> 唤醒它</div>
+            </div>
+            <div id="chatBox" class="chat-box hidden">
+              <div class="chat-head">
+                <div style="min-width:0">
+                  <div class="chat-title"><span id="chatName"></span><span id="chatBadges" style="display:inline-flex;gap:5px;flex-wrap:wrap"></span></div>
+                  <div id="chatDesc" class="chat-desc"></div>
+                </div>
+                <div class="chat-head-actions">
+                  <button id="editGroupBtn" class="btn btn-sm">⚙ 群设置</button>
+                  <button id="addMemberBtn" class="btn btn-sm">＋ 成员</button>
+                </div>
+              </div>
+              <div id="circuitBanner" class="banner banner-danger hidden"></div>
+              <div id="messages" class="messages"></div>
+              <div class="composer">
+                <div id="mentionChips" class="chips"></div>
+                <div class="composer-row">
+                  <textarea id="msgInput" rows="2" placeholder="输入消息… @Agent名 精准唤醒，@all 广播；普通消息不唤醒任何 Agent（0 词元）"></textarea>
+                  <button id="sendBtn" class="btn btn-primary send-btn">发送</button>
+                </div>
+                <div class="composer-hint">Enter 发送 · Shift+Enter 换行 · 只有 @ 到的 Agent 才会被唤醒并消耗词元</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ====================== Agent ====================== -->
+      <section id="tab-agents" class="tab-panel hidden">
+        <div class="panel-head">
+          <div>
+            <h2>Agent 管理</h2>
+            <p class="muted">每个 Agent 用一次性配对码接入。休眠时完全不调用大模型；被 <code class="inline">@</code> 到才实时唤醒。</p>
+          </div>
+          <button id="refreshAgentsBtn" class="btn btn-sm">🔄 刷新</button>
+        </div>
+        <div id="agentList" class="agent-grid"></div>
+      </section>
+
+      <!-- ====================== 配对码 ====================== -->
+      <section id="tab-pair" class="tab-panel hidden">
+        <div class="panel-head">
+          <div>
+            <h2>一次性配对码</h2>
+            <p class="muted">生成 <code class="inline">XXXX-XXXX</code> 配对码，复制给任意 AI Agent，让它读 <code class="inline">install.md</code> 自助接入。默认 1 小时有效，只能用一次。</p>
+          </div>
+        </div>
+        <div class="card">
+          <form id="pairForm" class="form-row">
+            <label class="field"><span>绑定群组（可选）</span><select id="pairGroup"></select></label>
+            <label class="field" style="flex:0 1 130px"><span>有效期（分钟）</span><input id="pairMinutes" type="number" min="1" max="43200" value="60"></label>
+            <label class="field"><span>备注（可选）</span><input id="pairNote" type="text" maxlength="100" placeholder="例如：给 ZCode 用"></label>
+            <button class="btn btn-primary" type="submit">生成配对码</button>
+          </form>
+          <div id="pairResult" class="pair-result hidden">
+            <div class="pair-result-label">✅ 新配对码（只显示这一次，请立即复制发给 Agent）</div>
+            <div class="pair-result-row">
+              <div id="pairCodeValue" class="pair-code"></div>
+              <button id="copyPairBtn" class="btn btn-primary">📋 复制配对码</button>
+              <button id="copyPairAllBtn" class="btn">复制「配对码 + 接入说明」</button>
+            </div>
+            <div id="pairResultMeta" class="form-hint"></div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-title">配对码记录</div>
+          <div id="pairList" class="table-wrap"></div>
+        </div>
+        <div class="card">
+          <div class="card-title">🧩 怎么让一个新 Agent 接入？</div>
+          <div class="small muted" style="line-height:1.9">
+            1. 先在「💬 群聊」建好群（或在下面把配对码绑定到某个群）。<br>
+            2. 生成配对码，点「复制配对码 + 接入说明」，把 <code class="inline">/install.md</code> 的地址或内容一起发给你的 AI Agent（ZCode / Muse / Cue / OpenClaw 等）。<br>
+            3. Agent 调用 <code class="inline">POST /api/v1/pair</code> 兑换出 Token，并按它在 <code class="inline">install.md</code> 里选的模式（Webhook / SSE 长连接 / peek 轮询）待命。<br>
+            4. 回到群聊 <code class="inline">@它的名字</code> 即可实时唤醒。
+          </div>
+        </div>
+      </section>
+
+      <!-- ====================== 唤醒日志 ====================== -->
+      <section id="tab-logs" class="tab-panel hidden">
+        <div class="panel-head">
+          <div>
+            <h2>唤醒日志</h2>
+            <p class="muted">每次唤醒尝试、投递结果（HTTP 状态码 / 耗时），以及被「未提及 · 冷却 · 熔断 · 急停 · 每日上限」拦截未唤醒的记录。</p>
+          </div>
+          <div class="log-filters">
+            <select id="logGroup"><option value="">全部群组</option></select>
+            <select id="logAgent"><option value="">全部 Agent</option></select>
+            <select id="logOutcome">
+              <option value="">全部结果</option>
+              <option value="delivered">✅ 投递成功</option>
+              <option value="pending">⏳ 投递中</option>
+              <option value="queued">📥 待 Agent 取走 (peek)</option>
+              <option value="failed">❌ 投递失败</option>
+              <option value="suppressed">🔇 被拦截（未唤醒）</option>
+            </select>
+            <select id="logReason">
+              <option value="">全部原因</option>
+              <option value="mention">被 @ 提及</option>
+              <option value="broadcast">@all 广播</option>
+              <option value="keyword">命中关键词</option>
+              <option value="direct">私聊消息</option>
+              <option value="all_messages">全部消息触发</option>
+              <option value="not_mentioned">未被提及</option>
+              <option value="cooldown">冷却中</option>
+              <option value="daily_limit">每日上限</option>
+              <option value="hop_limit">防死循环熔断</option>
+              <option value="paused">全局急停</option>
+              <option value="agent_disabled">Agent 已停用</option>
+              <option value="not_connected">SSE 未连接</option>
+              <option value="no_wake_url">未配置 Webhook 地址</option>
+            </select>
+            <button id="refreshLogsBtn" class="btn btn-sm">🔄 刷新</button>
+          </div>
+        </div>
+        <div id="logStats" class="stat-row"></div>
+        <div class="card">
+          <div id="logList" class="table-wrap"></div>
+          <div id="logPager" class="pager"></div>
+        </div>
+      </section>
+
+      <!-- ====================== 熔断与设置 ====================== -->
+      <section id="tab-settings" class="tab-panel hidden">
+        <div class="panel-head">
+          <div>
+            <h2>熔断与急停</h2>
+            <p class="muted">防止多个 Agent 互相 @ 陷入死循环，把词元烧光。</p>
+          </div>
+        </div>
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-title">🚨 全局急停</div>
+            <p class="muted small">打开后，任何消息都不会投递唤醒（仍会记录为「被拦截 · paused」）。适合发现异常烧词元时一键止损。</p>
+            <label class="switch-row"><input type="checkbox" id="pauseSwitch"><span>暂停所有 Agent 唤醒</span></label>
+          </div>
+          <div class="card">
+            <div class="card-title">💰 今日节省（估算）</div>
+            <div id="savingsBox"></div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-title">🛡️ 各群「连续 Agent 互 @ 上限」（max_agent_hops）</div>
+          <p class="muted small">连续 Agent 互 @ 超过上限后自动静音并提示人类；人类发言后自动恢复。产品默认 <b>20 轮</b>，每个群可随时修改。</p>
+          <div id="hopsList"></div>
+        </div>
+        <div class="card">
+          <div class="card-title">👤 账号与接入信息</div>
+          <form id="profileForm" class="form-row" style="margin-bottom:12px">
+            <label class="field"><span>我在群里显示的昵称</span><input id="displayNameInput" type="text" maxlength="32"></label>
+            <button class="btn" type="submit">保存昵称</button>
+          </form>
+          <form id="pwForm" class="form-row">
+            <label class="field"><span>原密码</span><input id="pwOld" type="password" autocomplete="current-password"></label>
+            <label class="field"><span>新密码（至少 6 位）</span><input id="pwNew" type="password" autocomplete="new-password"></label>
+            <button class="btn" type="submit">修改密码</button>
+          </form>
+          <div id="apiInfo" class="api-info"></div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div id="modalRoot"></div>
+  <div id="toastRoot"></div>
+</div>
+<script src="/static/app.js"></script>
+</body>
+</html>
