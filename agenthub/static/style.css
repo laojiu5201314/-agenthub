@@ -241,7 +241,11 @@ label.check input { width: auto; }
   display: flex; align-items: center; justify-content: space-between; gap: 10px;
   padding: 10px 16px; background: var(--panel); border-bottom: 1px solid var(--border);
 }
+.chat-head-main { display: flex; align-items: center; gap: 8px; min-width: 0; flex: 1; }
+.chat-head-text { min-width: 0; }
+.chat-back { display: none; }
 .chat-title { font-weight: 700; font-size: 16px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.chat-sub { display: none; }
 .chat-desc { font-size: 12.5px; color: var(--muted); margin-top: 2px; }
 .chat-head-actions { display: flex; gap: 6px; flex: 0 0 auto; }
 
@@ -392,22 +396,67 @@ code.inline { font-family: var(--mono); background: var(--panel-2); padding: 1px
   .agent-grid { grid-template-columns: 1fr; }
 }
 
-@media (max-width: 760px) {
-  .topbar { padding: 8px 10px; gap: 8px; }
-  .brand { font-size: 15px; }
-  .top-pill.hide-mobile { display: none; }
+@media (max-width: 768px) {
+  /* 手机竖屏：两级视图（群列表 / 聊天全屏）+ 精简顶栏与聊天头，适配软键盘动态视口 */
+  html, body { height: 100%; }
+  #app { height: 100vh; height: 100dvh; }
+  .hide-mobile { display: none !important; }
+
+  .topbar { padding: 6px 10px; gap: 6px; flex-wrap: nowrap; white-space: nowrap; }
+  .brand { font-size: 15px; gap: 7px; min-width: 0; overflow: hidden; }
+  .brand-logo { width: 24px; height: 24px; border-radius: 7px; font-size: 12.5px; flex: 0 0 auto; }
+  .brand small { display: none; }
+  .topbar .btn { padding: 4px 8px; font-size: 12.5px; }
+  .tabs { padding: 4px 8px 0; }
+  .tab-btn { padding: 8px 11px 9px; }
+  #mainView.mobile-chat-open .tabs { display: none; }
+
   .tab-panel { padding: 10px; }
   .tab-panel.chat-panel { padding: 0; }
+
+  /* 群聊：默认群列表；进入群后隐藏侧栏，聊天区占满整屏 */
   .chat-layout { flex-direction: column; }
-  .group-sidebar { width: 100%; border-right: none; border-bottom: 1px solid var(--border); max-height: 128px; }
-  .sidebar-head { padding: 8px 10px 4px; }
-  .group-list { display: flex; overflow-x: auto; overflow-y: hidden; padding: 4px 8px 8px; gap: 6px; }
-  .group-item { flex: 0 0 auto; min-width: 150px; max-width: 200px; margin-bottom: 0; }
-  .chat-head { padding: 8px 10px; }
-  .messages { padding: 10px 10px 4px; }
+  .group-sidebar {
+    width: 100%; max-height: none; flex: 1; min-height: 0;
+    border-right: none; border-bottom: none;
+  }
+  .sidebar-head { padding: 10px 12px 6px; }
+  .group-list { display: flex; flex-direction: column; overflow-y: auto; overflow-x: hidden; padding: 4px 10px 12px; gap: 0; }
+  .group-item { flex: 0 0 auto; min-width: 0; max-width: none; width: 100%; margin-bottom: 4px; padding: 10px 12px; }
+  .chat-panel .chat-main { display: none; }
+  .chat-panel.chat-open .group-sidebar { display: none; }
+  .chat-panel.chat-open .chat-main { display: flex; flex: 1; min-height: 0; }
+
+  /* 聊天头部压缩成单行：‹ 返回 + 群名 + 小号「1人 · 100轮」+ 设置 / ＋成员 */
+  .chat-head { padding: 5px 10px; gap: 6px; flex: 0 0 auto; }
+  .chat-head-main { gap: 4px; }
+  .chat-back {
+    display: inline-flex; width: 30px; height: 30px; padding: 0; flex: 0 0 auto;
+    font-size: 24px; line-height: 1; border-radius: 9px;
+  }
+  .chat-head-text { display: flex; align-items: baseline; gap: 6px; min-width: 0; overflow: hidden; }
+  .chat-title { display: flex; flex: 0 1 auto; min-width: 0; font-size: 15.5px; gap: 0; flex-wrap: nowrap; white-space: nowrap; overflow: hidden; }
+  #chatName { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #chatBadges, #chatDesc { display: none !important; }
+  .chat-sub {
+    display: block; flex: 0 1 auto; min-width: 0; font-size: 11.5px; color: var(--muted); margin-top: 0;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .chat-head-actions { gap: 4px; }
+  .chat-head-actions .btn { padding: 4px 7px; font-size: 12px; }
+
+  .messages { padding: 10px 10px 6px; }
   .msg { max-width: 92%; }
-  .composer { padding: 8px 10px 10px; }
+
+  /* 底部输入区：单行紧凑输入框 + 垂直居中发送按钮 */
+  .composer { padding: 5px 10px calc(6px + env(safe-area-inset-bottom)); }
+  .chips { margin-bottom: 4px; gap: 4px; }
+  .chip { padding: 1px 7px; font-size: 11.5px; }
+  .composer-row { align-items: center; gap: 6px; }
+  .composer-row textarea { min-height: 38px; max-height: 110px; padding: 7px 11px; line-height: 1.45; border-radius: 12px; resize: none; }
+  .send-btn { height: 38px; padding: 0 16px; border-radius: 12px; flex: 0 0 auto; }
   .composer-hint { display: none; }
+
   .pair-code { font-size: 25px; letter-spacing: 2px; }
   .panel-head h2 { font-size: 17px; }
   .log-filters { width: 100%; }

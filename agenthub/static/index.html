@@ -61,12 +61,16 @@
             </div>
             <div id="chatBox" class="chat-box hidden">
               <div class="chat-head">
-                <div style="min-width:0">
-                  <div class="chat-title"><span id="chatName"></span><span id="chatBadges" style="display:inline-flex;gap:5px;flex-wrap:wrap"></span></div>
-                  <div id="chatDesc" class="chat-desc"></div>
+                <div class="chat-head-main">
+                  <button id="chatBackBtn" class="btn btn-sm btn-ghost chat-back" type="button" title="返回群列表" aria-label="返回群列表">‹</button>
+                  <div class="chat-head-text">
+                    <div class="chat-title"><span id="chatName"></span><span id="chatBadges" style="display:inline-flex;gap:5px;flex-wrap:wrap"></span></div>
+                    <div id="chatSub" class="chat-sub"></div>
+                    <div id="chatDesc" class="chat-desc"></div>
+                  </div>
                 </div>
                 <div class="chat-head-actions">
-                  <button id="editGroupBtn" class="btn btn-sm">⚙ 群设置</button>
+                  <button id="editGroupBtn" class="btn btn-sm">⚙ <span class="hide-mobile">群</span>设置</button>
                   <button id="addMemberBtn" class="btn btn-sm">＋ 成员</button>
                 </div>
               </div>

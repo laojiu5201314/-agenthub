@@ -4,6 +4,8 @@
 
   const $ = (sel, root) => (root || document).querySelector(sel);
   const $$ = (sel, root) => Array.from((root || document).querySelectorAll(sel));
+  const MOBILE_MQ = window.matchMedia('(max-width: 768px)');
+  const isMobile = () => MOBILE_MQ.matches;
 
   const REASON_TEXT = {
     mention: '被 @ 提及', broadcast: '@all 广播', keyword: '命中关键词', direct: '私聊消息',
@@ -26,6 +28,7 @@
     lastPairCode: null,
     groupSig: '',
     tickCount: 0,
+    mobileListMode: false,
   };
 
   class ApiError extends Error {
@@ -248,7 +251,7 @@
     const o = state.overview; if (!o) return;
     const btn = $('#pauseBtn');
     if (o.paused) {
-      btn.textContent = '▶ 恢复唤醒';
+      btn.textContent = isMobile() ? '▶ 恢复' : '▶ 恢复唤醒';
       btn.classList.add('btn-danger');
       btn.classList.remove('btn-sm');
       btn.classList.add('btn-sm');
@@ -354,6 +357,9 @@
     if (state.currentGroupId) {
       const g = state.groups.find((x) => x.id === state.currentGroupId);
       if (g && state.activeTab === 'chat') { state.currentGroupDetail = g; renderChatHeader(); }
+    } else if (isMobile() && state.activeTab === 'chat' && !state.mobileListMode && state.groups.length) {
+      // 手机端首次打开且已有群：直接进入第一个群的聊天全屏（头部「‹」可返回群列表）
+      selectGroup(state.groups[0].id);
     }
   }
 
@@ -382,8 +388,29 @@
     };
   }
 
+  function setChatOpen(open) {
+    const panel = $('#tab-chat');
+    if (panel) panel.classList.toggle('chat-open', !!open);
+    // 手机端进入聊天全屏时收起顶部导航 Tab 栏（点「‹」返回群列表后重新显示）
+    const main = $('#mainView');
+    if (main) main.classList.toggle('mobile-chat-open', !!open);
+  }
+
+  function showGroupListMobile() {
+    state.currentGroupId = null;
+    state.currentGroupDetail = null;
+    state.mobileListMode = true;
+    setChatOpen(false);
+    $('#chatBox').classList.add('hidden');
+    $('#chatEmpty').classList.remove('hidden');
+    renderGroupList();
+  }
+  $('#chatBackBtn').addEventListener('click', showGroupListMobile);
+
   async function selectGroup(gid) {
     state.currentGroupId = gid;
+    state.mobileListMode = false;
+    setChatOpen(true);
     state.messages = new Map();
     state.lastMessageId = 0;
     state.groupSig = '';
@@ -399,7 +426,8 @@
       } else {
         renderMessages(true);
       }
-      $('#msgInput').focus();
+      // 手机端进入群聊时不要立刻弹软键盘，避免挡住消息区
+      if (!isMobile()) $('#msgInput').focus();
     } catch (e) { toast(e.message, 'err'); }
   }
 
@@ -460,6 +488,13 @@
     badges.push(`<span class="badge ${g.circuit_tripped ? 'danger' : ''}">🛡️ 连 @ 上限 ${g.max_agent_hops} 轮</span>`);
     badges.push(`<span class="badge">👥 ${g.members.length} 个 Agent</span>`);
     $('#chatBadges').innerHTML = badges.join('');
+    const sub = $('#chatSub');
+    if (sub) {
+      const subParts = [`${g.members.length}人`, `${g.max_agent_hops}轮`, g.is_public ? '公开' : '私有'];
+      if (g.kind === 'direct') subParts.unshift('私聊');
+      if (g.circuit_tripped) subParts.push('⛔ 熔断');
+      sub.textContent = subParts.join(' · ');
+    }
     const descParts = [];
     if (g.description) descParts.push(g.description);
     descParts.push(g.members.length ? '成员：' + g.members.map((m) => '@' + m.name).join(' ') : '本群还没有 Agent，点「＋ 成员」添加或去「配对码」让新 Agent 接入');
@@ -1070,6 +1105,22 @@
     await _origRefreshOverview();
     renderDisplayNameInput();
   };
+
+  // 手机端输入框：单行紧凑高度 + 短 placeholder
+  const DESKTOP_PLACEHOLDER = '输入消息… @Agent名 精准唤醒，@all 广播；普通消息不唤醒任何 Agent（0 词元）';
+  function applyComposerForViewport() {
+    const ta = $('#msgInput'); if (!ta) return;
+    if (isMobile()) {
+      ta.setAttribute('rows', '1');
+      ta.placeholder = '发消息… @名字 唤醒';
+    } else {
+      ta.setAttribute('rows', '2');
+      ta.placeholder = DESKTOP_PLACEHOLDER;
+    }
+  }
+  applyComposerForViewport();
+  if (MOBILE_MQ.addEventListener) MOBILE_MQ.addEventListener('change', applyComposerForViewport);
+  else if (MOBILE_MQ.addListener) MOBILE_MQ.addListener(applyComposerForViewport);
 
   initTheme();
   api('/admin/api/me')
