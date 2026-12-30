@@ -231,7 +231,7 @@ class Hub:
             raise HubError("群组名称过长（上限 64 字符）", "invalid_param")
         if kind not in ("group", "direct"):
             raise HubError("kind 只能是 group 或 direct", "invalid_param")
-        hops = _as_int(max_agent_hops, "max_agent_hops", 0, 100, DEFAULT_MAX_AGENT_HOPS)
+        hops = _as_int(max_agent_hops, "max_agent_hops", 0, 1000, DEFAULT_MAX_AGENT_HOPS)
         gid = self.db.execute(
             "INSERT INTO groups (name, description, is_public, kind, max_agent_hops, created_at) VALUES (?,?,?,?,?,?)",
             (name, (description or "").strip()[:500], 1 if is_public else 0, kind, hops, time.time()),
@@ -251,7 +251,7 @@ class Hub:
         if "is_public" in data:
             sets.append("is_public=?"); params.append(1 if data["is_public"] else 0)
         if "max_agent_hops" in data:
-            hops = _as_int(data["max_agent_hops"], "max_agent_hops", 0, 100)
+            hops = _as_int(data["max_agent_hops"], "max_agent_hops", 0, 1000)
             sets.append("max_agent_hops=?"); params.append(hops)
         if sets:
             params.append(group_id)

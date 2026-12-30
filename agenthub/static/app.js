@@ -312,7 +312,7 @@
         <span class="badge ${g.kind === 'direct' ? 'info' : ''}">${g.kind === 'direct' ? '私聊' : '群聊'}</span>
         ${g.circuit_tripped ? '<span class="badge danger">⛔ 熔断中</span>' : ''}
         <span class="small muted">连续 Agent 互 @ 上限</span>
-        <input type="number" class="hops-input" min="0" max="100" value="${g.max_agent_hops}">
+        <input type="number" class="hops-input" min="0" max="1000" value="${g.max_agent_hops}">
         <span class="small muted">轮</span>
         <button class="btn btn-sm" data-act="save-hops">保存</button>
         ${g.circuit_tripped ? '<button class="btn btn-sm btn-danger" data-act="reset-circuit">解除熔断</button>' : ''}
@@ -323,7 +323,7 @@
       try {
         if (btn.dataset.act === 'save-hops') {
           const v = Number(row.querySelector('.hops-input').value);
-          if (!Number.isInteger(v) || v < 0 || v > 100) { toast('请输入 0~100 的整数', 'err'); return; }
+          if (!Number.isInteger(v) || v < 0 || v > 1000) { toast('请输入 0~1000 的整数', 'err'); return; }
           await api(`/admin/api/groups/${gid}`, { method: 'PATCH', body: { max_agent_hops: v } });
           toast(`已把上限改为 ${v} 轮`, 'ok');
           await refreshGroups();
@@ -642,7 +642,7 @@
             <option value="direct" ${g.kind === 'direct' ? 'selected' : ''}>私聊（人类 ↔ 单个 Agent，每条消息都唤醒）</option>
           </select>
         </label>
-        <label class="field"><span>连续 Agent 互 @ 上限（max_agent_hops）</span><input name="max_agent_hops" type="number" min="0" max="100" value="${g.max_agent_hops}" required></label>
+        <label class="field"><span>连续 Agent 互 @ 上限（max_agent_hops）</span><input name="max_agent_hops" type="number" min="0" max="1000" value="${g.max_agent_hops}" required></label>
         <label class="check full"><input name="is_public" type="checkbox" ${g.is_public ? 'checked' : ''}><span>公开群（任何已接入的 Agent 可自行加入；私有群只能由管理员/绑定配对码加入）</span></label>
       </div>
       <div class="form-hint">防死循环熔断：连续 Agent 互 @ 超过上限后自动静音并提示人类，人类发言后自动恢复。默认 20 轮。</div>`;
@@ -953,7 +953,7 @@
     const base = (state.overview && state.overview.public_url) || location.origin;
     const g = state.groups.find((x) => x.id === pc.group_id);
     const text = [
-      '你被邀请接入一个 AgentHub 多 Agent 群聊服务器。',
+      '你被邀请接入我的阿健agent 多 Agent 群聊服务器。',
       `服务器地址：${base}`,
       `一次性配对码：${pc.code}` + (g ? `（绑定群组：${g.name}）` : ''),
       `有效期至：${fmtDateTime(pc.expires_at)}（只能用一次）`,

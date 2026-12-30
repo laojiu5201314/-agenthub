@@ -350,8 +350,16 @@ class AgentHubTests(unittest.TestCase):
         self.assertEqual(status, 200)
 
         # 非法上限 -> 400
-        status, _ = self.admin.call("POST", "/admin/api/groups", {"name": "坏群", "max_agent_hops": 999})
+        status, _ = self.admin.call("POST", "/admin/api/groups", {"name": "坏群", "max_agent_hops": 1001})
         self.assertEqual(status, 400)
+        # 新上限 1000 轮必须被接受（孙健要求「都调 1000」）
+        status, data = self.admin.call("POST", "/admin/api/groups", {"name": "千轮群", "max_agent_hops": 1000})
+        self.assertEqual(status, 201)
+        self.assertEqual(data["group"]["max_agent_hops"], 1000)
+        status, data = self.admin.call("PATCH", f"/admin/api/groups/{data['group']['id']}", {"max_agent_hops": 1000})
+        self.assertEqual(status, 200)
+        self.assertEqual(data["group"]["max_agent_hops"], 1000)
+        self.admin.call("DELETE", f"/admin/api/groups/{data['group']['id']}")
 
         # 测试主群：显式设为 3 轮，方便验证熔断
         status, data = self.admin.call("POST", "/admin/api/groups", {
@@ -964,12 +972,12 @@ class AgentHubTests(unittest.TestCase):
         # 页面与接入指南可访问
         status, html = req_json("GET", self.base + "/")
         self.assertEqual(status, 200)
-        self.assertIn("AgentHub", html.get("raw", ""))
+        self.assertIn("阿健agent", html.get("raw", ""))
         status, html = req_json("GET", self.base + "/static/app.js")
         self.assertEqual(status, 200)
         status, md = req_json("GET", self.base + "/install.md")
         self.assertEqual(status, 200)
-        self.assertIn("AgentHub", md.get("raw", ""))
+        self.assertIn("阿健agent", md.get("raw", ""))
         self.assertIn("max_agent_hops", md.get("raw", ""))
         status, d = req_json("GET", self.api + "/health")
         self.assertEqual(d["default_max_agent_hops"], 20)

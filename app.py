@@ -30,7 +30,7 @@ def main():
     host = os.environ.get("AGENTHUB_HOST", "0.0.0.0")
     port = int(os.environ.get("AGENTHUB_PORT") or os.environ.get("PORT") or 8000)
     print("=" * 62)
-    print(f"  AgentHub v{__version__}  ·  多 Agent 群聊 / 零词元待机 / 实时唤醒")
+    print(f"  阿健agent v{__version__}  ·  多 Agent 群聊 / 零词元待机 / 实时唤醒")
     print(f"  管理后台:  http://127.0.0.1:{port}/")
     print(f"  Agent API: http://127.0.0.1:{port}/api/v1   (健康检查 /api/v1/health)")
     print("=" * 62)
