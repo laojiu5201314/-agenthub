@@ -33,7 +33,13 @@ def create_app(config=None) -> Flask:
     )
     env_secret_key = config.get("secret_key") or os.environ.get("AGENTHUB_SECRET_KEY") or ""
 
-    db = Database(db_path)
+    # 设置 DATABASE_URL（postgres:// 或 postgresql:// 开头）时使用 PostgreSQL（如 Neon），
+    # 未设置时沿用本地 SQLite 文件。
+    if "database_url" in config:
+        database_url = config.get("database_url") or ""
+    else:
+        database_url = os.environ.get("DATABASE_URL", "")
+    db = Database(db_path, database_url=database_url)
     hub = Hub(db, broker=Broker(), public_url=public_url, admin_name=admin_name)
     hub.ensure_admin(admin_user, admin_password)
 

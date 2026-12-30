@@ -78,6 +78,7 @@ def health():
         "version": VERSION,
         "time": iso_utc(time.time()),
         "paused": h.is_paused(),
+        "storage": getattr(h.db, "storage", "sqlite"),
         "default_max_agent_hops": h.overview()["default_max_agent_hops"],
         "api_base": "/api/v1",
     })

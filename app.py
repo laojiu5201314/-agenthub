@@ -8,6 +8,8 @@
     AGENTHUB_PORT            监听端口（默认 8000，也兼容 PORT）
     AGENTHUB_DATA_DIR        数据目录（默认 ./data）
     AGENTHUB_DB              SQLite 文件路径（默认 <数据目录>/agenthub.db）
+    DATABASE_URL             PostgreSQL 连接串（如 Neon 的 postgresql://...）；设置后启用云数据库，
+                            留空则使用本地 SQLite
     AGENTHUB_ADMIN_USER      管理员用户名（默认 admin）
     AGENTHUB_ADMIN_PASSWORD  管理员密码（默认 agenthub，首次启动后建议修改）
     AGENTHUB_ADMIN_NAME      人类成员在群里显示的昵称（默认「管理员」）
