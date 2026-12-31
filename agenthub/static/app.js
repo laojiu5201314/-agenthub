@@ -134,6 +134,8 @@
     applyTheme(next);
     toast('主题：' + ({ auto: '跟随系统', light: '浅色', dark: '深色' })[next]);
   });
+  const refreshBtn = $('#refreshBtn');
+  if (refreshBtn) refreshBtn.addEventListener('click', () => { location.reload(); });
 
   // ====================================================================== 登录 / 登出
   function showLogin() {
