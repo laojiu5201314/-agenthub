@@ -546,9 +546,15 @@
       (m, pre, name) => `${pre}<span class="mention">@${name}</span>`);
   }
 
+  // 重要拦截（熔断/急停/每日上限/冷却）才在消息下显示；未被提及、Agent 停用等常规拦截默认折叠，完整记录见「唤醒日志」
+  const IMPORTANT_SUPPRESS_REASONS = ['hop_limit', 'paused', 'daily_limit', 'cooldown'];
+  function isRoutineSuppressed(w) {
+    return w.outcome === 'suppressed' && IMPORTANT_SUPPRESS_REASONS.indexOf(w.reason) < 0;
+  }
+
   function wakeChipHTML(w) {
     if (w.outcome === 'suppressed') {
-      const hot = ['hop_limit', 'paused', 'daily_limit', 'cooldown'].indexOf(w.reason) >= 0;
+      const hot = IMPORTANT_SUPPRESS_REASONS.indexOf(w.reason) >= 0;
       const label = `拦截 ${w.agent_name} · ${REASON_TEXT[w.reason] || w.reason}`;
       return `<span class="wake-chip suppressed ${hot ? 'hot' : ''}" title="${esc(w.detail || '')}">🔇 ${esc(label)}</span>`;
     }
@@ -567,7 +573,7 @@
       return `<div class="msg system" data-id="${m.id}"><div class="msg-bubble">${esc(m.content)}</div><div class="msg-meta">${t}</div></div>`;
     }
     const content = highlightMentions(esc(m.content));
-    const wakes = (m.wakes || []).map(wakeChipHTML).join('');
+    const wakes = (m.wakes || []).filter((w) => !isRoutineSuppressed(w)).map(wakeChipHTML).join('');
     const roleTag = m.sender_type === 'agent' ? '<span class="badge primary">Agent</span>' : '<span class="badge ok">人类</span>';
     return `<div class="msg ${m.sender_type}" data-id="${m.id}">
       <div class="msg-meta"><span class="msg-sender">${esc(m.sender_name)}</span>${roleTag}<span>${t}</span></div>
